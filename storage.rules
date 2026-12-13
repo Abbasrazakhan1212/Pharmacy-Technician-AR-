@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// Firebase Storage Security Rules for PHARMACY TECHNICIAN 2ND YEAR (AR)
+// Deploy via Firebase Console > Storage > Rules or `firebase deploy --only storage`
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'zmehak226@gmail.com'
+          || firestore.exists(/databases/ai-studio-611b1ca8-be58-4636-91fc-34daf56790f1/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isAllowedEducationalFile() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 20 * 1024 * 1024
+        && (
+          request.resource.contentType == 'application/pdf'
+          || request.resource.contentType.matches('image/(png|jpeg|jpg|webp)')
+          || request.resource.contentType.matches('text/(plain|markdown|csv)')
+        );
+    }
+
+    // Educational PDFs, notes, past papers, covers, and AI uploads
+    match /{folder}/{allPaths=**} {
+      allow read: if folder in ['books', 'notes', 'past_papers', 'covers', 'ai_uploads'];
+      allow write: if folder in ['books', 'notes', 'past_papers', 'covers', 'ai_uploads']
+        && isVerifiedAdmin()
+        && isAllowedEducationalFile();
+      allow delete: if folder in ['books', 'notes', 'past_papers', 'covers', 'ai_uploads']
+        && isVerifiedAdmin();
+    }
+
+    // Deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

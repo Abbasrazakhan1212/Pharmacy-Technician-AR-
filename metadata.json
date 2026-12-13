@@ -1,0 +1,6 @@
+{
+  "name": "PHARMACY TECHNICIAN 2ND YEAR (AR)",
+  "description": "AI-powered learning portal for Pharmacy Technician 2nd Year (AR) featuring Books, Notes, MCQs, Online Tests, Past Papers, Admin Console, and Zarha AI Study Assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

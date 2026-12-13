@@ -1,0 +1,389 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'zmehak226@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // Pillar 2: Validation Blueprints
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'addedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.addedBy is string && data.addedBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSubject(data) {
+      return data.keys().hasAll(['name', 'code', 'order', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'code', 'description', 'order', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 30
+        && isOptString(data, 'description', 500)
+        && data.order is number && data.order >= 0 && data.order <= 1000
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChapter(data) {
+      return data.keys().hasAll(['subjectId', 'chapterNumber', 'title', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['subjectId', 'chapterNumber', 'title', 'description', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.subjectId)
+        && data.chapterNumber is number && data.chapterNumber >= 0 && data.chapterNumber <= 500
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isOptString(data, 'description', 500)
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMaterial(data) {
+      return data.keys().hasAll(['category', 'title', 'subjectId', 'subjectName', 'storageProvider', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'category', 'title', 'subjectId', 'subjectName', 'chapterId', 'chapterName',
+          'description', 'contentText', 'fileUrl', 'fileName', 'fileType', 'fileSize',
+          'coverUrl', 'examYear', 'storageProvider', 'status', 'aiGeneratedSummary',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.category in ['book', 'note', 'past_paper']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isValidId(data.subjectId)
+        && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120
+        && isOptString(data, 'chapterId', 128)
+        && isOptString(data, 'chapterName', 160)
+        && isOptString(data, 'description', 2000)
+        && isOptString(data, 'contentText', 50000)
+        && isOptString(data, 'fileUrl', 2000)
+        && isOptString(data, 'fileName', 255)
+        && isOptString(data, 'fileType', 100)
+        && (!('fileSize' in data) || (data.fileSize is number && data.fileSize >= 0))
+        && isOptString(data, 'coverUrl', 2000)
+        && isOptString(data, 'examYear', 20)
+        && data.storageProvider in ['firebase', 'server', 'manual']
+        && data.status in ['published', 'pending_review', 'rejected']
+        && isOptString(data, 'aiGeneratedSummary', 2000)
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMCQ(data) {
+      return data.keys().hasAll(['subjectId', 'subjectName', 'question', 'options', 'correctIndex', 'answerStatus', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'subjectId', 'subjectName', 'chapterId', 'chapterName', 'question',
+          'options', 'correctIndex', 'answerStatus', 'explanation', 'sourceFileUrl',
+          'sourceFileName', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.subjectId)
+        && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120
+        && isOptString(data, 'chapterId', 128)
+        && isOptString(data, 'chapterName', 160)
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 2000
+        && data.options is list && data.options.size() == 4
+        && data.options[0] is string && data.options[0].size() <= 500
+        && data.options[1] is string && data.options[1].size() <= 500
+        && data.options[2] is string && data.options[2].size() <= 500
+        && data.options[3] is string && data.options[3].size() <= 500
+        && data.correctIndex is int && data.correctIndex >= -1 && data.correctIndex <= 3
+        && data.answerStatus in ['verified', 'needs_review']
+        && isOptString(data, 'explanation', 2000)
+        && isOptString(data, 'sourceFileUrl', 2000)
+        && isOptString(data, 'sourceFileName', 255)
+        && data.status in ['published', 'pending_review', 'rejected']
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestPaper(data) {
+      return data.keys().hasAll(['title', 'subjectId', 'subjectName', 'durationMinutes', 'totalMarks', 'mcqs', 'shortQuestions', 'longQuestions', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'title', 'subjectId', 'subjectName', 'chapterId', 'chapterName',
+          'durationMinutes', 'totalMarks', 'mcqs', 'shortQuestions', 'longQuestions',
+          'sourceFileUrl', 'sourceFileName', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isValidId(data.subjectId)
+        && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120
+        && isOptString(data, 'chapterId', 128)
+        && isOptString(data, 'chapterName', 160)
+        && data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 300
+        && data.totalMarks is number && data.totalMarks >= 1 && data.totalMarks <= 1000
+        && data.mcqs is list && data.mcqs.size() <= 100
+        && (data.mcqs.size() == 0 || data.mcqs[0] is map)
+        && data.shortQuestions is list && data.shortQuestions.size() <= 100
+        && (data.shortQuestions.size() == 0 || data.shortQuestions[0] is map)
+        && data.longQuestions is list && data.longQuestions.size() <= 50
+        && (data.longQuestions.size() == 0 || data.longQuestions[0] is map)
+        && isOptString(data, 'sourceFileUrl', 2000)
+        && isOptString(data, 'sourceFileName', 255)
+        && data.status in ['published', 'pending_review', 'rejected']
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAIReview(data) {
+      return data.keys().hasAll([
+        'fileName', 'fileType', 'storageProvider', 'detectedCategory', 'confidence',
+        'extractedMcqs', 'extractedShortQuestions', 'extractedLongQuestions',
+        'reviewStatus', 'createdBy', 'createdAt', 'updatedAt'
+      ])
+        && data.keys().hasOnly([
+          'fileName', 'fileUrl', 'fileType', 'fileSize', 'storageProvider', 'userInstruction',
+          'detectedCategory', 'detectedSubject', 'detectedChapter', 'detectedYear',
+          'confidence', 'uncertaintyReason', 'summary', 'extractedMcqs',
+          'extractedShortQuestions', 'extractedLongQuestions', 'reviewStatus',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255
+        && isOptString(data, 'fileUrl', 2000)
+        && data.fileType is string && data.fileType.size() >= 1 && data.fileType.size() <= 100
+        && (!('fileSize' in data) || (data.fileSize is number && data.fileSize >= 0))
+        && data.storageProvider in ['firebase', 'server']
+        && isOptString(data, 'userInstruction', 2000)
+        && data.detectedCategory in ['book', 'note', 'mcq', 'test', 'past_paper', 'uncertain']
+        && isOptString(data, 'detectedSubject', 120)
+        && isOptString(data, 'detectedChapter', 160)
+        && isOptString(data, 'detectedYear', 20)
+        && data.confidence in ['high', 'medium', 'low']
+        && isOptString(data, 'uncertaintyReason', 1000)
+        && isOptString(data, 'summary', 3000)
+        && data.extractedMcqs is list && data.extractedMcqs.size() <= 100
+        && (data.extractedMcqs.size() == 0 || data.extractedMcqs[0] is map)
+        && data.extractedShortQuestions is list && data.extractedShortQuestions.size() <= 100
+        && (data.extractedShortQuestions.size() == 0 || data.extractedShortQuestions[0] is map)
+        && data.extractedLongQuestions is list && data.extractedLongQuestions.size() <= 50
+        && (data.extractedLongQuestions.size() == 0 || data.extractedLongQuestions[0] is map)
+        && data.reviewStatus in ['pending', 'approved', 'rejected']
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttempt(data) {
+      return data.keys().hasAll([
+        'userId', 'attemptType', 'title', 'score', 'total', 'percentage',
+        'durationSeconds', 'correctCount', 'wrongCount', 'unansweredCount', 'createdAt'
+      ])
+        && data.keys().hasOnly([
+          'userId', 'attemptType', 'testId', 'title', 'subjectName', 'chapterName',
+          'score', 'total', 'percentage', 'durationSeconds', 'correctCount',
+          'wrongCount', 'unansweredCount', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.attemptType in ['mcq_quiz', 'online_test']
+        && isOptString(data, 'testId', 128)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isOptString(data, 'subjectName', 120)
+        && isOptString(data, 'chapterName', 160)
+        && data.score is number && data.score >= 0
+        && data.total is number && data.total >= 1
+        && data.percentage is number && data.percentage >= 0 && data.percentage <= 100
+        && data.durationSeconds is number && data.durationSeconds >= 0
+        && data.correctCount is number && data.correctCount >= 0
+        && data.wrongCount is number && data.wrongCount >= 0
+        && data.unansweredCount is number && data.unansweredCount >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdSenseSettings(data) {
+      return data.keys().hasAll(['publisherId', 'isApproved', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly([
+          'publisherId', 'isApproved', 'dashboardSlotId', 'librarySlotId',
+          'archiveSlotId', 'updatedBy', 'updatedAt'
+        ])
+        && data.publisherId is string && data.publisherId.size() <= 40
+        && data.isApproved is bool
+        && isOptString(data, 'dashboardSlotId', 40)
+        && isOptString(data, 'librarySlotId', 40)
+        && isOptString(data, 'archiveSlotId', 40)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection Match Blocks
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || isOwner(adminUid));
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminUid) && isValidAdminUser(incoming())
+        && incoming().uid == adminUid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    match /subjects/{subjectId} {
+      allow get: if isValidId(subjectId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(subjectId) && isValidSubject(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(subjectId) && isValidSubject(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'description', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(subjectId);
+    }
+
+    match /chapters/{chapterId} {
+      allow get: if isValidId(chapterId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(chapterId) && isValidChapter(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/subjects/$(incoming().subjectId));
+      allow update: if isAdmin() && isValidId(chapterId) && isValidChapter(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/subjects/$(incoming().subjectId))
+        && incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'chapterNumber', 'title', 'description', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(chapterId);
+    }
+
+    match /materials/{materialId} {
+      allow get: if isValidId(materialId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(materialId) && isValidMaterial(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/subjects/$(incoming().subjectId));
+      allow update: if isAdmin() && isValidId(materialId) && isValidMaterial(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/subjects/$(incoming().subjectId))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'title', 'subjectId', 'subjectName', 'chapterId', 'chapterName',
+          'description', 'contentText', 'fileUrl', 'fileName', 'fileType', 'fileSize',
+          'coverUrl', 'examYear', 'storageProvider', 'status', 'aiGeneratedSummary', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(materialId);
+    }
+
+    match /mcqs/{mcqId} {
+      allow get: if isValidId(mcqId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(mcqId) && isValidMCQ(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/subjects/$(incoming().subjectId));
+      allow update: if isAdmin() && isValidId(mcqId) && isValidMCQ(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/subjects/$(incoming().subjectId))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'subjectId', 'subjectName', 'chapterId', 'chapterName', 'question',
+          'options', 'correctIndex', 'answerStatus', 'explanation', 'sourceFileUrl',
+          'sourceFileName', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(mcqId);
+    }
+
+    match /tests/{testId} {
+      allow get: if isValidId(testId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(testId) && isValidTestPaper(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/subjects/$(incoming().subjectId));
+      allow update: if isAdmin() && isValidId(testId) && isValidTestPaper(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/subjects/$(incoming().subjectId))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subjectId', 'subjectName', 'chapterId', 'chapterName',
+          'durationMinutes', 'totalMarks', 'mcqs', 'shortQuestions', 'longQuestions',
+          'sourceFileUrl', 'sourceFileName', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(testId);
+    }
+
+    match /aiReviews/{reviewId} {
+      allow get: if isAdmin() && isValidId(reviewId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(reviewId) && isValidAIReview(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(reviewId) && isValidAIReview(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'detectedCategory', 'detectedSubject', 'detectedChapter', 'detectedYear',
+          'confidence', 'uncertaintyReason', 'summary', 'extractedMcqs',
+          'extractedShortQuestions', 'extractedLongQuestions', 'reviewStatus', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    match /users/{userId}/attempts/{attemptId} {
+      allow get: if isValidId(userId) && isValidId(attemptId) && (isOwner(userId) || isAdmin());
+      allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(attemptId)
+        && isValidAttempt(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isValidId(attemptId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'adsense';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(settingId) && settingId == 'adsense'
+        && isValidAdSenseSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && settingId == 'adsense'
+        && isValidAdSenseSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'publisherId', 'isApproved', 'dashboardSlotId', 'librarySlotId',
+          'archiveSlotId', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator account allowed to upload, review, approve, and manage educational content.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "addedBy", "createdAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Pharmacy Technician 2nd Year subject (e.g., Pharmacology, Pharmaceutics, Pharmacognosy).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "order": { "type": "number" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "order", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "Chapter belonging to a Pharmacy Technician 2nd Year subject.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chapterNumber": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "chapterNumber", "title", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Material": {
+      "title": "Material",
+      "description": "Educational resource representing a Book, Note (PDF, image, document, or manual text), or Past Paper.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["book", "note", "past_paper"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "chapterId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "chapterName": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "contentText": { "type": "string", "minLength": 0, "maxLength": 50000 },
+        "fileUrl": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "fileName": { "type": "string", "minLength": 0, "maxLength": 255 },
+        "fileType": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "fileSize": { "type": "number" },
+        "coverUrl": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "examYear": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "storageProvider": { "type": "string", "enum": ["firebase", "server", "manual"] },
+        "status": { "type": "string", "enum": ["published", "pending_review", "rejected"] },
+        "aiGeneratedSummary": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "title", "subjectId", "subjectName", "storageProvider", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "MCQItem": {
+      "title": "MCQItem",
+      "description": "Multiple choice question with 4 options, verified or uncertain answer marker, and explanation.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "chapterId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "chapterName": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "question": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "options": { "type": "array", "description": "Exactly 4 answer choices." },
+        "correctIndex": { "type": "integer", "description": "0-3 for verified answer, -1 if uncertain and marked for admin review." },
+        "answerStatus": { "type": "string", "enum": ["verified", "needs_review"] },
+        "explanation": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "sourceFileUrl": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "sourceFileName": { "type": "string", "minLength": 0, "maxLength": 255 },
+        "status": { "type": "string", "enum": ["published", "pending_review", "rejected"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "subjectName", "question", "options", "correctIndex", "answerStatus", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TestPaper": {
+      "title": "TestPaper",
+      "description": "Timed online examination with MCQs, short questions, and long questions.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "chapterId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "chapterName": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "durationMinutes": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "mcqs": { "type": "array" },
+        "shortQuestions": { "type": "array" },
+        "longQuestions": { "type": "array" },
+        "sourceFileUrl": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "sourceFileName": { "type": "string", "minLength": 0, "maxLength": 255 },
+        "status": { "type": "string", "enum": ["published", "pending_review", "rejected"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subjectId", "subjectName", "durationMinutes", "totalMarks", "mcqs", "shortQuestions", "longQuestions", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AIReviewItem": {
+      "title": "AIReviewItem",
+      "description": "Staging item analyzed by Zarha AI awaiting explicit admin confirmation before publishing.",
+      "type": "object",
+      "properties": {
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "fileUrl": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "fileType": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "fileSize": { "type": "number" },
+        "storageProvider": { "type": "string", "enum": ["firebase", "server"] },
+        "userInstruction": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "detectedCategory": { "type": "string", "enum": ["book", "note", "mcq", "test", "past_paper", "uncertain"] },
+        "detectedSubject": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "detectedChapter": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "detectedYear": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+        "uncertaintyReason": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "summary": { "type": "string", "minLength": 0, "maxLength": 3000 },
+        "extractedMcqs": { "type": "array" },
+        "extractedShortQuestions": { "type": "array" },
+        "extractedLongQuestions": { "type": "array" },
+        "reviewStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fileName", "fileType", "storageProvider", "detectedCategory", "confidence", "extractedMcqs", "extractedShortQuestions", "extractedLongQuestions", "reviewStatus", "createdBy", "createdAt", "updatedAt"]
+    },
+    "UserAttempt": {
+      "title": "UserAttempt",
+      "description": "Student MCQ quiz or timed online test attempt record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "attemptType": { "type": "string", "enum": ["mcq_quiz", "online_test"] },
+        "testId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "subjectName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "chapterName": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "score": { "type": "number" },
+        "total": { "type": "number" },
+        "percentage": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "wrongCount": { "type": "number" },
+        "unansweredCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "attemptType", "title", "score", "total", "percentage", "durationSeconds", "correctCount", "wrongCount", "unansweredCount", "createdAt"]
+    },
+    "AdSenseSettings": {
+      "title": "AdSenseSettings",
+      "description": "Configurable Google AdSense publisher ID, approval toggle, and responsive ad unit slot IDs.",
+      "type": "object",
+      "properties": {
+        "publisherId": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "isApproved": { "type": "boolean" },
+        "dashboardSlotId": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "librarySlotId": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "archiveSlotId": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["publisherId", "isApproved", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts."
+    },
+    "/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "Pharmacy Technician 2nd Year subjects."
+    },
+    "/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Chapters organized under subjects."
+    },
+    "/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/Material" },
+      "description": "Books, Notes, and Past Papers."
+    },
+    "/mcqs/{mcqId}": {
+      "schema": { "$ref": "#/entities/MCQItem" },
+      "description": "Extracted and verified MCQs."
+    },
+    "/tests/{testId}": {
+      "schema": { "$ref": "#/entities/TestPaper" },
+      "description": "Online tests containing MCQs, short questions, and long questions."
+    },
+    "/aiReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/AIReviewItem" },
+      "description": "Admin review queue for Zarha AI analyzed files."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/UserAttempt" },
+      "description": "Student quiz and test attempt history."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdSenseSettings" },
+      "description": "Portal configuration documents such as AdSense publisher settings."
+    }
+  }
+}
